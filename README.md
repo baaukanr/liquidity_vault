@@ -232,3 +232,81 @@ TypeScript, Solana Devnet.
 ### Следующий этап
 
 Week 10 — CPI and Withdraw.
+
+---
+
+## Неделя 10 — CPI and Withdraw
+
+### Цель
+
+Реализовать вывод SPL-токенов из Liquidity Vault
+путём сжигания share-токенов пользователя.
+
+### Реализованные функции
+
+- Инструкция withdraw(share_amount)
+- Расчёт пропорционального количества токенов
+- CPI Burn для сжигания share-токенов
+- CPI Transfer для возврата токенов из Vault
+- Подпись операции перевода через Vault PDA
+- Обновление VaultState и UserPosition
+- Проверка нулевого вывода
+- Проверка недостаточного количества share-токенов
+
+### Формула вывода
+
+withdraw_amount =
+  share_amount × vault_assets / total_share_supply
+
+Расчёт выполняется в минимальных единицах токенов
+с использованием u128 и проверок арифметических ошибок.
+
+### Проверка Devnet
+
+Начальное состояние:
+- Баланс пользователя: 900 токенов
+- Баланс Vault: 100 токенов
+- Share-токены пользователя: 100
+
+Операция:
+- Сожжено 40 share-токенов
+- Пользователю возвращено 40 токенов
+
+Итоговое состояние:
+- Баланс пользователя: 940 токенов
+- Баланс Vault: 60 токенов
+- Share-токены пользователя: 60
+- Общий выпуск share-токенов: 60
+
+### Транзакции
+
+Обновление программы Week 10:
+
+https://explorer.solana.com/tx/511i4ryjfHARpnXKDNShyBqvQa9mored3F6ieLhKQxRyp4CEX9qEf7Ygzfm97BFTnZ1U6SNAbf2dV1KLSdkEyzcc?cluster=devnet
+
+Успешный Withdraw:
+
+https://explorer.solana.com/tx/hYaG1PY32aAFRhqFtjiGJrRL6yUuUzBB1EfTeYFvUDpBmEkGtUqVNnJCUbRLMrN37D3nWZjjtc8rGyN936g7g3W?cluster=devnet
+
+### Автоматическое тестирование
+
+Файл: tests/week10_withdraw.ts
+
+Успешно пройдены 3 теста:
+
+1. Rejects zero withdrawal
+2. Rejects insufficient shares
+3. Withdraws 40 shares via CPI
+
+Результат: 3 passing (4s).
+
+### Ограничения текущей реализации
+
+Вывод проверяется относительно учтённого
+депозита пользователя. Передача share-токенов
+между пользователями и полноценный учёт доходности
+CLMM пока не реализованы.
+
+### Следующий этап
+
+Week 11 — Raydium CLMM Integration.

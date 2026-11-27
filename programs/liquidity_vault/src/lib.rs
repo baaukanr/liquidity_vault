@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount, Transfer};
+use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
 declare_id!("E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL");
 
@@ -40,15 +40,13 @@ pub mod liquidity_vault {
         Ok(())
     }
 
-    // WEEK 9: Deposit tokens and mint shares.
+    // WEEK 9: Deposit SPL tokens and mint shares.
     pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         require!(amount > 0, VaultError::ZeroAmount);
 
         let vault_assets = ctx.accounts.token_vault.amount;
         let share_supply = ctx.accounts.share_mint.supply;
 
-        // First depositor receives shares 1:1.
-        // Later depositors receive a proportional amount.
         let shares = if share_supply == 0 {
             require!(vault_assets == 0, VaultError::InvalidVaultState);
             amount
@@ -66,7 +64,7 @@ pub mod liquidity_vault {
 
         require!(shares > 0, VaultError::ZeroShares);
 
-        // CPI 1: Transfer user's tokens into the vault.
+        // CPI: User transfers tokens into the vault.
         let transfer_accounts = Transfer {
             from: ctx.accounts.user_token_account.to_account_info(),
             to: ctx.accounts.token_vault.to_account_info(),
@@ -78,11 +76,11 @@ pub mod liquidity_vault {
             amount,
         )?;
 
-        // The Vault PDA signs share minting.
-        let mint_key = ctx.accounts.deposit_mint.key();
-        let bump = [ctx.accounts.vault.bump];
+        // CPI: Vault PDA signs the mint instruction.
+        let deposit_mint_key = ctx.accounts.deposit_mint.key();
+        let vault_bump = [ctx.accounts.vault.bump];
 
-        let signer_seeds: &[&[u8]] = &[b"vault", mint_key.as_ref(), &bump];
+        let signer_seeds: &[&[u8]] = &[b"vault", deposit_mint_key.as_ref(), &vault_bump];
 
         let mint_accounts = MintTo {
             mint: ctx.accounts.share_mint.to_account_info(),
@@ -99,8 +97,8 @@ pub mod liquidity_vault {
             shares,
         )?;
 
-        // Update accounting after successful CPIs.
         let vault = &mut ctx.accounts.vault;
+
         vault.total_deposits = vault
             .total_deposits
             .checked_add(amount)
@@ -112,6 +110,7 @@ pub mod liquidity_vault {
             .ok_or(VaultError::MathOverflow)?;
 
         let position = &mut ctx.accounts.user_position;
+
         position.deposited_amount = position
             .deposited_amount
             .checked_add(amount)
@@ -123,10 +122,117 @@ pub mod liquidity_vault {
 
         Ok(())
     }
+
+    // WEEK 10: Burn shares and withdraw SPL tokens.
+    pub fn withdraw(ctx: Context<Withdraw>, share_amount: u64) -> Result<()> {
+        require!(share_amount > 0, VaultError::ZeroAmount);
+
+        let total_shares = ctx.accounts.share_mint.supply;
+        let total_assets = ctx.accounts.token_vault.amount;
+
+        require!(
+            total_shares > 0 && total_assets > 0,
+            VaultError::InvalidVaultState
+        );
+
+        require!(
+            ctx.accounts.user_share_account.amount >= share_amount,
+            VaultError::InsufficientShares
+        );
+
+        // User receives a proportional share of vault assets.
+        let calculated = (share_amount as u128)
+            .checked_mul(total_assets as u128)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_div(total_shares as u128)
+            .ok_or(VaultError::MathOverflow)?;
+
+        let amount = u64::try_from(calculated).map_err(|_| VaultError::MathOverflow)?;
+
+        require!(amount > 0, VaultError::ZeroWithdrawal);
+
+        // Week 10 accounting uses deposited_amount.
+        // Transferred share tokens are not supported yet.
+        require!(
+            ctx.accounts.user_position.deposited_amount >= amount,
+            VaultError::InsufficientPositionBalance
+        );
+
+        require!(
+            ctx.accounts.vault.total_deposits >= amount,
+            VaultError::InvalidVaultState
+        );
+
+        require!(
+            ctx.accounts.vault.total_shares >= share_amount,
+            VaultError::InvalidVaultState
+        );
+
+        // CPI 1: Burn user's share tokens.
+        // The user signs this operation.
+        let burn_accounts = Burn {
+            mint: ctx.accounts.share_mint.to_account_info(),
+            from: ctx.accounts.user_share_account.to_account_info(),
+            authority: ctx.accounts.user.to_account_info(),
+        };
+
+        token::burn(
+            CpiContext::new(ctx.accounts.token_program.key(), burn_accounts),
+            share_amount,
+        )?;
+
+        // CPI 2: Transfer tokens out of the vault.
+        // The Vault PDA signs using seeds and bump.
+        let deposit_mint_key = ctx.accounts.deposit_mint.key();
+        let vault_bump = [ctx.accounts.vault.bump];
+
+        let signer_seeds: &[&[u8]] = &[b"vault", deposit_mint_key.as_ref(), &vault_bump];
+
+        let transfer_accounts = Transfer {
+            from: ctx.accounts.token_vault.to_account_info(),
+            to: ctx.accounts.user_token_account.to_account_info(),
+            authority: ctx.accounts.vault.to_account_info(),
+        };
+
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                transfer_accounts,
+                &[signer_seeds],
+            ),
+            amount,
+        )?;
+
+        // Update accounting after successful CPIs.
+        let vault = &mut ctx.accounts.vault;
+
+        vault.total_deposits = vault
+            .total_deposits
+            .checked_sub(amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        vault.total_shares = vault
+            .total_shares
+            .checked_sub(share_amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        let position = &mut ctx.accounts.user_position;
+
+        position.deposited_amount = position
+            .deposited_amount
+            .checked_sub(amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        msg!("Withdrawal successful");
+        msg!("Shares burned: {}", share_amount);
+        msg!("Tokens returned: {}", amount);
+
+        Ok(())
+    }
 }
 
 // ========================================
-// WEEK 8 ACCOUNTS
+// WEEK 8: INITIALIZATION ACCOUNTS
 // ========================================
 
 #[derive(Accounts)]
@@ -211,7 +317,7 @@ pub struct OpenUserPosition<'info> {
 }
 
 // ========================================
-// WEEK 9 DEPOSIT ACCOUNTS
+// WEEK 9: DEPOSIT ACCOUNTS
 // ========================================
 
 #[derive(Accounts)]
@@ -289,7 +395,84 @@ pub struct Deposit<'info> {
 }
 
 // ========================================
-// ON-CHAIN STATE
+// WEEK 10: WITHDRAW ACCOUNTS
+// ========================================
+
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(mut)]
+    pub user: Signer<'info>,
+
+    pub deposit_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"vault",
+            deposit_mint.key().as_ref()
+        ],
+        bump = vault.bump,
+        constraint = vault.deposit_mint == deposit_mint.key(),
+        constraint = vault.share_mint == share_mint.key(),
+        constraint = vault.token_vault == token_vault.key()
+    )]
+    pub vault: Account<'info, VaultState>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"position",
+            vault.key().as_ref(),
+            user.key().as_ref()
+        ],
+        bump = user_position.bump,
+        constraint = user_position.owner == user.key(),
+        constraint = user_position.vault == vault.key()
+    )]
+    pub user_position: Account<'info, UserPosition>,
+
+    #[account(
+        mut,
+        token::mint = deposit_mint,
+        token::authority = user
+    )]
+    pub user_token_account: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"token_vault",
+            vault.key().as_ref()
+        ],
+        bump,
+        token::mint = deposit_mint,
+        token::authority = vault
+    )]
+    pub token_vault: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"share_mint",
+            vault.key().as_ref()
+        ],
+        bump,
+        mint::authority = vault
+    )]
+    pub share_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        token::mint = share_mint,
+        token::authority = user
+    )]
+    pub user_share_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+}
+
+// ========================================
+// ON-CHAIN STATE - SAME AS WEEK 9
 // ========================================
 
 #[account]
@@ -330,4 +513,13 @@ pub enum VaultError {
 
     #[msg("Vault accounting is in an invalid state")]
     InvalidVaultState,
+
+    #[msg("Insufficient share token balance")]
+    InsufficientShares,
+
+    #[msg("Withdrawal would return zero tokens")]
+    ZeroWithdrawal,
+
+    #[msg("Insufficient balance in user position")]
+    InsufficientPositionBalance,
 }
