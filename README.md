@@ -1,0 +1,173 @@
+
+# Liquidity Vault — AlmaU Solana Project
+
+## Неделя 8. Каркас Liquidity Vault
+
+Проект разработан в рамках дисциплины
+«IT Startup» в Almaty Management University.
+
+Сеть: Solana Devnet
+
+Технологии:
+- Rust
+- Anchor Framework 1.2
+- Solana CLI
+- SPL Token
+- TypeScript
+- Node.js
+
+## Описание проекта
+
+Liquidity Vault — учебная DeFi-программа на Solana.
+
+Пользователи смогут вносить токены в общее
+хранилище и получать share-токены,
+отражающие их долю.
+
+На 8-й неделе реализован каркас программы.
+Депозит, вывод и взаимодействие с Raydium
+будут добавлены на следующих неделях.
+
+## Реализованный функционал
+
+1. Initialize Vault
+   - Создание настроек Vault
+   - Назначение администратора
+   - Создание share mint
+   - Создание токенового хранилища
+
+2. Open User Position
+   - Создание PDA пользователя
+   - Сохранение адреса владельца
+   - Инициализация учёта депозитов
+
+3. Контроль доступа
+   - Share mint управляется Vault PDA
+   - Token Vault управляется Vault PDA
+
+## Архитектура аккаунтов
+
+Admin Wallet
+    |
+    v
+Vault PDA
+    |
+    |--- VaultState
+    |      admin
+    |      deposit_mint
+    |      share_mint
+    |      token_vault
+    |      total_deposits
+    |      total_shares
+    |
+    |--- Share Mint PDA
+    |
+    |--- Token Vault PDA
+    |
+    |--- User Position PDA
+
+Vault PDA контролируется программой.
+
+User Position PDA создаётся отдельно
+для каждого пользователя и Vault.
+
+## Адреса Devnet
+
+Program ID:
+E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL
+
+Deposit Mint:
+9HShEJ5JG9J1XE9vrfL7wtFyYvLH3rpLeJK2vSMnf4Fe
+
+Vault PDA:
+FvX3xs4wHXey6Ao9ju7pjmRSHL2jCiFGkMRtP6KyJPWa
+
+Share Mint PDA:
+EPP93i8UMxYsApeyvdCijL167GjPKn1JzzbGpK1xnLvP
+
+Token Vault PDA:
+GjrsMJUtWTYB4LcLpJTuUySaZdCZ527EfLLQqu6ntdfT
+
+User Position PDA:
+6oHMnG2nnmRrE2jhomEYtY3ayg3MJx5b7jwQnYBDDmrL
+
+## Solana Explorer
+
+Программа:
+https://explorer.solana.com/address/E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL?cluster=devnet
+
+Vault PDA:
+https://explorer.solana.com/address/FvX3xs4wHXey6Ao9ju7pjmRSHL2jCiFGkMRtP6KyJPWa?cluster=devnet
+
+Share Mint:
+https://explorer.solana.com/address/EPP93i8UMxYsApeyvdCijL167GjPKn1JzzbGpK1xnLvP?cluster=devnet
+
+Token Vault:
+https://explorer.solana.com/address/GjrsMJUtWTYB4LcLpJTuUySaZdCZ527EfLLQqu6ntdfT?cluster=devnet
+
+User Position:
+https://explorer.solana.com/address/6oHMnG2nnmRrE2jhomEYtY3ayg3MJx5b7jwQnYBDDmrL?cluster=devnet
+
+Транзакция Initialize Vault:
+https://explorer.solana.com/tx/5uYP386ovz86S8cnZESrCYLsPkZCmykM3fh22XjE552L3iA5XYA1ECiSnyiruNv9c4M1whFRvUywi9ASay5aNfLH?cluster=devnet
+
+Транзакция Open User Position:
+https://explorer.solana.com/tx/5nFC84p5ziCujoEYCSvU28obYU8f5T8Rj3UDA2q4vUeGZ7iKjR5mhU3L3cKtu9btgZ2AXsEju8EJhGahL4SdoRQd?cluster=devnet
+
+## Результаты тестирования
+
+Liquidity Vault - Week 8
+
+- Initializes Vault — PASS
+- Verifies token authorities — PASS
+- Opens user position — PASS
+
+Итого: 3 passing.
+
+## Как запустить
+
+1. Установить Rust, Solana CLI,
+   Anchor CLI, Node.js и npm.
+
+2. Установить зависимости:
+
+   npm install
+
+3. Настроить Solana Devnet:
+
+   solana config set --url devnet
+
+4. Собрать программу:
+
+   anchor build
+
+5. Настроить переменные окружения:
+
+   export ANCHOR_PROVIDER_URL=https://api.devnet.solana.com
+
+   export ANCHOR_WALLET=$HOME/.config/solana/id.json
+
+6. Запустить тесты:
+
+   npx ts-mocha -p ./tsconfig.json -t 1000000 "tests/**/*.ts"
+
+Для повторного запуска тестов используется
+уже развёрнутая программа Devnet.
+
+## Следующие этапы
+
+Week 9 — Deposit and Share Tokens
+Week 10 — CPI and Withdraw
+Week 11 — Raydium CLMM Pool
+Week 12 — Swap via Raydium
+Week 13 — CLMM Position Management
+Week 14 — Web Interface
+Week 15 — Demo Day
+
+## Безопасность
+
+Проект предназначен для образовательных целей.
+Используется только Solana Devnet.
+
+Приватные ключи и seed-фразы
+не публикуются в репозитории.
