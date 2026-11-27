@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{Mint, Token, TokenAccount};
+use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount, Transfer};
 
 declare_id!("E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL");
 
@@ -7,7 +7,7 @@ declare_id!("E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL");
 pub mod liquidity_vault {
     use super::*;
 
-    // Week 8: create the vault and its accounts.
+    // WEEK 8: Initialize Vault.
     pub fn initialize_vault(ctx: Context<InitializeVault>) -> Result<()> {
         let vault = &mut ctx.accounts.vault;
 
@@ -15,21 +15,17 @@ pub mod liquidity_vault {
         vault.deposit_mint = ctx.accounts.deposit_mint.key();
         vault.share_mint = ctx.accounts.share_mint.key();
         vault.token_vault = ctx.accounts.token_vault.key();
-
         vault.total_deposits = 0;
         vault.total_shares = 0;
         vault.bump = ctx.bumps.vault;
 
         msg!("Liquidity Vault initialized");
-        msg!("Admin: {}", vault.admin);
-        msg!("Deposit mint: {}", vault.deposit_mint);
-        msg!("Share mint: {}", vault.share_mint);
-        msg!("Token vault: {}", vault.token_vault);
+        msg!("Vault: {}", vault.key());
 
         Ok(())
     }
 
-    // Week 8: create a user's position PDA.
+    // WEEK 8: Create a user position.
     pub fn open_user_position(ctx: Context<OpenUserPosition>) -> Result<()> {
         let position = &mut ctx.accounts.user_position;
 
@@ -40,21 +36,106 @@ pub mod liquidity_vault {
 
         msg!("User position created");
         msg!("Owner: {}", position.owner);
-        msg!("Vault: {}", position.vault);
+
+        Ok(())
+    }
+
+    // WEEK 9: Deposit tokens and mint shares.
+    pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        require!(amount > 0, VaultError::ZeroAmount);
+
+        let vault_assets = ctx.accounts.token_vault.amount;
+        let share_supply = ctx.accounts.share_mint.supply;
+
+        // First depositor receives shares 1:1.
+        // Later depositors receive a proportional amount.
+        let shares = if share_supply == 0 {
+            require!(vault_assets == 0, VaultError::InvalidVaultState);
+            amount
+        } else {
+            require!(vault_assets > 0, VaultError::InvalidVaultState);
+
+            let calculated = (amount as u128)
+                .checked_mul(share_supply as u128)
+                .ok_or(VaultError::MathOverflow)?
+                .checked_div(vault_assets as u128)
+                .ok_or(VaultError::MathOverflow)?;
+
+            u64::try_from(calculated).map_err(|_| VaultError::MathOverflow)?
+        };
+
+        require!(shares > 0, VaultError::ZeroShares);
+
+        // CPI 1: Transfer user's tokens into the vault.
+        let transfer_accounts = Transfer {
+            from: ctx.accounts.user_token_account.to_account_info(),
+            to: ctx.accounts.token_vault.to_account_info(),
+            authority: ctx.accounts.user.to_account_info(),
+        };
+
+        token::transfer(
+            CpiContext::new(ctx.accounts.token_program.key(), transfer_accounts),
+            amount,
+        )?;
+
+        // The Vault PDA signs share minting.
+        let mint_key = ctx.accounts.deposit_mint.key();
+        let bump = [ctx.accounts.vault.bump];
+
+        let signer_seeds: &[&[u8]] = &[b"vault", mint_key.as_ref(), &bump];
+
+        let mint_accounts = MintTo {
+            mint: ctx.accounts.share_mint.to_account_info(),
+            to: ctx.accounts.user_share_account.to_account_info(),
+            authority: ctx.accounts.vault.to_account_info(),
+        };
+
+        token::mint_to(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                mint_accounts,
+                &[signer_seeds],
+            ),
+            shares,
+        )?;
+
+        // Update accounting after successful CPIs.
+        let vault = &mut ctx.accounts.vault;
+        vault.total_deposits = vault
+            .total_deposits
+            .checked_add(amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        vault.total_shares = vault
+            .total_shares
+            .checked_add(shares)
+            .ok_or(VaultError::MathOverflow)?;
+
+        let position = &mut ctx.accounts.user_position;
+        position.deposited_amount = position
+            .deposited_amount
+            .checked_add(amount)
+            .ok_or(VaultError::MathOverflow)?;
+
+        msg!("Deposit successful");
+        msg!("Deposited base units: {}", amount);
+        msg!("Shares minted base units: {}", shares);
 
         Ok(())
     }
 }
+
+// ========================================
+// WEEK 8 ACCOUNTS
+// ========================================
 
 #[derive(Accounts)]
 pub struct InitializeVault<'info> {
     #[account(mut)]
     pub admin: Signer<'info>,
 
-    // Existing SPL token that the vault accepts.
     pub deposit_mint: Account<'info, Mint>,
 
-    // Vault settings are stored in a PDA.
     #[account(
         init,
         payer = admin,
@@ -67,7 +148,6 @@ pub struct InitializeVault<'info> {
     )]
     pub vault: Account<'info, VaultState>,
 
-    // Only the vault PDA controls share issuance.
     #[account(
         init,
         payer = admin,
@@ -82,7 +162,6 @@ pub struct InitializeVault<'info> {
     )]
     pub share_mint: Account<'info, Mint>,
 
-    // Deposit tokens will be stored here.
     #[account(
         init,
         payer = admin,
@@ -131,7 +210,88 @@ pub struct OpenUserPosition<'info> {
     pub system_program: Program<'info, System>,
 }
 
-// Persistent vault configuration.
+// ========================================
+// WEEK 9 DEPOSIT ACCOUNTS
+// ========================================
+
+#[derive(Accounts)]
+pub struct Deposit<'info> {
+    #[account(mut)]
+    pub user: Signer<'info>,
+
+    pub deposit_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"vault",
+            deposit_mint.key().as_ref()
+        ],
+        bump = vault.bump,
+        constraint = vault.deposit_mint == deposit_mint.key(),
+        constraint = vault.share_mint == share_mint.key(),
+        constraint = vault.token_vault == token_vault.key()
+    )]
+    pub vault: Account<'info, VaultState>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"position",
+            vault.key().as_ref(),
+            user.key().as_ref()
+        ],
+        bump = user_position.bump,
+        constraint = user_position.owner == user.key(),
+        constraint = user_position.vault == vault.key()
+    )]
+    pub user_position: Account<'info, UserPosition>,
+
+    #[account(
+        mut,
+        token::mint = deposit_mint,
+        token::authority = user
+    )]
+    pub user_token_account: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"token_vault",
+            vault.key().as_ref()
+        ],
+        bump,
+        token::mint = deposit_mint,
+        token::authority = vault
+    )]
+    pub token_vault: Account<'info, TokenAccount>,
+
+    #[account(
+        mut,
+        seeds = [
+            b"share_mint",
+            vault.key().as_ref()
+        ],
+        bump,
+        mint::authority = vault,
+        mint::decimals = deposit_mint.decimals
+    )]
+    pub share_mint: Account<'info, Mint>,
+
+    #[account(
+        mut,
+        token::mint = share_mint,
+        token::authority = user
+    )]
+    pub user_share_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+}
+
+// ========================================
+// ON-CHAIN STATE
+// ========================================
+
 #[account]
 #[derive(InitSpace)]
 pub struct VaultState {
@@ -144,7 +304,6 @@ pub struct VaultState {
     pub bump: u8,
 }
 
-// Persistent per-user accounting.
 #[account]
 #[derive(InitSpace)]
 pub struct UserPosition {
@@ -152,4 +311,23 @@ pub struct UserPosition {
     pub vault: Pubkey,
     pub deposited_amount: u64,
     pub bump: u8,
+}
+
+// ========================================
+// ERRORS
+// ========================================
+
+#[error_code]
+pub enum VaultError {
+    #[msg("Deposit amount must be greater than zero")]
+    ZeroAmount,
+
+    #[msg("Arithmetic overflow")]
+    MathOverflow,
+
+    #[msg("Deposit would mint zero shares")]
+    ZeroShares,
+
+    #[msg("Vault accounting is in an invalid state")]
+    InvalidVaultState,
 }

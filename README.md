@@ -171,3 +171,64 @@ Week 15 — Demo Day
 
 Приватные ключи и seed-фразы
 не публикуются в репозитории.
+
+
+---
+
+## Неделя 9 — Deposit and Share Tokens
+
+### Реализовано
+
+- Инструкция deposit(amount)
+- Перевод SPL-токенов через CPI Token Program
+- Выпуск share-токенов от имени Vault PDA
+- Пропорциональный расчёт долей
+- Обновление учёта Vault и User Position
+- Защита от нулевого депозита
+- Проверка принадлежности токеновых аккаунтов
+
+### Формула расчёта долей
+
+Первый депозит:
+
+shares = deposit_amount
+
+Последующие депозиты:
+
+shares = deposit_amount × total_shares / vault_assets
+
+Расчёты выполняются в минимальных единицах
+токена с защитой от переполнения.
+
+### Результаты Devnet
+
+Внесено: 100 токенов
+
+Получено: 100 share-токенов
+
+Остаток пользователя: 900 токенов
+
+Баланс Vault: 100 токенов
+
+### Транзакция депозита
+
+https://explorer.solana.com/tx/4BhgmhWdqz6eJibuYFgHh16ad4t2yPsU4eSWpGjt1xY4xgGReZ9VNGYS16qQWce8g7Xie3Ytz4Dgtk6mvZGzkpdc?cluster=devnet
+
+### Тестирование
+
+- Отклонение нулевого депозита
+- Успешный депозит 100 токенов
+- Проверка выпуска share-токенов
+- Проверка обновления балансов
+- Проверка учёта позиции пользователя
+
+Проверка депозита: 2 passing.
+
+### Используемые технологии
+
+Rust, Anchor Framework, SPL Token,
+TypeScript, Solana Devnet.
+
+### Следующий этап
+
+Week 10 — CPI and Withdraw.
