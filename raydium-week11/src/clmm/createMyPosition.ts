@@ -41,7 +41,7 @@ const INPUT_AMOUNT = new Decimal("10");
 const SLIPPAGE_BPS = 100;
 
 // Safety mode. No transaction yet.
-const EXECUTE = true;
+const EXECUTE = false;
 
 async function main() {
   console.log("===== WEEK 11 - CLMM POSITION =====");

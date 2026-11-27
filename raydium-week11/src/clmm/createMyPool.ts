@@ -38,7 +38,7 @@ const INITIAL_PRICE = new Decimal(1);
 
 // Safety: preparation mode.
 // No transaction is sent when false.
-const EXECUTE = true;
+const EXECUTE = false;
 
 async function main() {
   console.log("===== WEEK 11 - MY CLMM POOL =====");
