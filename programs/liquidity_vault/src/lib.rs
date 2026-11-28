@@ -2,11 +2,19 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
 mod week12;
+mod week13;
+mod week13_management;
+
+pub use week13_management::{
+    CloseClmmPosition, ManageClmmPosition, __client_accounts_close_clmm_position,
+    __client_accounts_manage_clmm_position,
+};
 
 pub use week12::{
     InitializeSwapTokenVault, SwapViaRaydium, __client_accounts_initialize_swap_token_vault,
     __client_accounts_swap_via_raydium,
 };
+pub use week13::{OpenClmmPosition, __client_accounts_open_clmm_position};
 
 declare_id!("E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL");
 
@@ -249,6 +257,44 @@ pub mod liquidity_vault {
         minimum_amount_out: u64,
     ) -> Result<()> {
         week12::swap_via_raydium(ctx, amount_in, minimum_amount_out)
+    }
+
+    // WEEK 13: Open a Raydium CLMM position.
+    pub fn open_clmm_position<'info>(
+        ctx: Context<'info, OpenClmmPosition<'info>>,
+        tick_lower_index: i32,
+        tick_upper_index: i32,
+        tick_array_lower_start_index: i32,
+        tick_array_upper_start_index: i32,
+        liquidity: u128,
+        amount_0_max: u64,
+        amount_1_max: u64,
+    ) -> Result<()> {
+        week13::open_clmm_position(
+            ctx,
+            tick_lower_index,
+            tick_upper_index,
+            tick_array_lower_start_index,
+            tick_array_upper_start_index,
+            liquidity,
+            amount_0_max,
+            amount_1_max,
+        )
+    }
+
+    // WEEK 13: Collect fees and decrease liquidity.
+    pub fn decrease_clmm_liquidity<'info>(
+        ctx: Context<'info, ManageClmmPosition<'info>>,
+        liquidity: u128,
+        amount_0_min: u64,
+        amount_1_min: u64,
+    ) -> Result<()> {
+        week13_management::decrease_clmm_liquidity(ctx, liquidity, amount_0_min, amount_1_min)
+    }
+
+    // WEEK 13: Close an empty CLMM position.
+    pub fn close_clmm_position<'info>(ctx: Context<'info, CloseClmmPosition<'info>>) -> Result<()> {
+        week13_management::close_clmm_position(ctx)
     }
 }
 
