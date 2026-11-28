@@ -1,6 +1,13 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
+mod week12;
+
+pub use week12::{
+    InitializeSwapTokenVault, SwapViaRaydium, __client_accounts_initialize_swap_token_vault,
+    __client_accounts_swap_via_raydium,
+};
+
 declare_id!("E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL");
 
 #[program]
@@ -228,6 +235,20 @@ pub mod liquidity_vault {
         msg!("Tokens returned: {}", amount);
 
         Ok(())
+    }
+
+    // WEEK 12: Initialize secondary token storage.
+    pub fn initialize_swap_token_vault(ctx: Context<InitializeSwapTokenVault>) -> Result<()> {
+        week12::initialize_swap_token_vault(ctx)
+    }
+
+    // WEEK 12: Swap through Raydium CLMM CPI.
+    pub fn swap_via_raydium<'info>(
+        ctx: Context<'info, SwapViaRaydium<'info>>,
+        amount_in: u64,
+        minimum_amount_out: u64,
+    ) -> Result<()> {
+        week12::swap_via_raydium(ctx, amount_in, minimum_amount_out)
     }
 }
 
@@ -522,4 +543,34 @@ pub enum VaultError {
 
     #[msg("Insufficient balance in user position")]
     InsufficientPositionBalance,
+
+    #[msg("Only vault admin can perform this action")]
+    Unauthorized,
+
+    #[msg("Invalid mint for this CLMM pool")]
+    InvalidMint,
+
+    #[msg("Invalid Raydium CLMM pool account")]
+    InvalidPool,
+
+    #[msg("Invalid account or program configuration")]
+    InvalidConfiguration,
+
+    #[msg("Swap amount must be greater than zero")]
+    InvalidAmount,
+
+    #[msg("Minimum output must be greater than zero")]
+    InvalidThreshold,
+
+    #[msg("Vault has outstanding user deposits or shares")]
+    ActiveDeposits,
+
+    #[msg("Vault input token balance is insufficient")]
+    InsufficientBalance,
+
+    #[msg("Raydium tick arrays are required")]
+    MissingTickArrays,
+
+    #[msg("Unexpected signer among remaining accounts")]
+    InvalidRemainingAccount,
 }

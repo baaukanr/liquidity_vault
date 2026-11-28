@@ -307,6 +307,85 @@ https://explorer.solana.com/tx/hYaG1PY32aAFRhqFtjiGJrRL6yUuUzBB1EfTeYFvUDpBmEkGt
 между пользователями и полноценный учёт доходности
 CLMM пока не реализованы.
 
-### Следующий этап
+Неделя 12 — Интеграция Swap через Raydium CLMM
 
-Week 11 — Raydium CLMM Integration.
+Цель работы
+
+Реализовать обмен SPL-токенов через Raydium CLMM из программы Liquidity Vault с использованием Cross-Program Invocation (CPI), подписи Program Derived Address (PDA) и ограничения slippage.
+
+Реализованная функциональность
+
+* Добавлен модуль programs/liquidity_vault/src/week12.rs.
+* Реализована инструкция initialize_swap_token_vault для создания второго токен-хранилища.
+* Реализована инструкция swap_via_raydium для обмена токенов через CPI к Raydium swap_v2.
+* Добавлены проверки администратора, адресов токенов, пула, конфигурации и доступного баланса.
+* Для подписания CPI используется Vault PDA через invoke_signed.
+* Реализована защита через minimum_amount_out, ограничивающая проскальзывание.
+* Созданы скрипты предварительной настройки и проверки обмена в scripts/.
+
+Используемые токены и пул
+
+Сеть: Solana Devnet
+
+Liquidity Vault Program ID:
+E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL
+
+Raydium CLMM Pool:
+A5ggkzE49XxD7m63bHEBMvby6wFB8AYp2FnEPv5St489
+
+Vault PDA для BAL-B:
+FaAGnADqGuyuhPKevgczDhTz2nR4VnqqNatr1RxMNDDC
+
+BAL-B mint:
+54KjKJL8nqtjFpU1sf7XoFqEEqVYb5t2sjgGWB9MNYU5
+
+BAL-A mint:
+FehjRJt2G6z3Q5V3wtcd1J49JFe9cQxu936pQj5yFTB3
+
+Проверка реального обмена
+
+Для тестирования в новый Vault было переведено 20 BAL-B.
+
+Выполнен реальный обмен через Raydium CPI:
+
+Параметр	Значение
+Направление	BAL-B → BAL-A
+Входное количество	1 BAL-B
+Ожидаемый выход	0,994887 BAL-A
+Slippage	1%
+Минимальный выход	0,984938 BAL-A
+Фактически получено	0,994887 BAL-A
+Результат	Успешно
+
+Транзакция успешного CPI swap:
+
+https://explorer.solana.com/tx/ztjudKnWqAvjS38RVP7wgTgaZsvWbvKtNctPBj8tHpyoZErKJBoY3hhbEvVmWZfkkLzo9Bg1kQvV13CctB74PaR?cluster=devnet
+
+Проверка защиты от slippage
+
+Дополнительно проведена отрицательная симуляция с завышенным минимальным выходом:
+
+* Вход: 1 BAL-B.
+* Требуемый минимум: 100 BAL-A.
+* Расчётный выход при проверке: 0,985746 BAL-A.
+* Получена ошибка Raydium 6018 — TooLittleOutputReceived.
+
+Таким образом, Raydium отклонил обмен, когда рассчитанное количество выходных токенов оказалось меньше установленного минимума.
+
+Отрицательный тест выполнялся только в режиме симуляции. Реальная транзакция не отправлялась.
+
+Итоговые балансы Vault
+
+Токен	До обмена	После обмена
+BAL-B	20	19
+BAL-A	0	0,994887
+
+Итоговые балансы повторно считаны из Solana Devnet и подтверждены.
+
+Результат
+
+Интеграция Liquidity Vault с Raydium CLMM для обмена токенов успешно реализована и проверена в Devnet.
+
+Подтверждены работа CPI, подпись Vault PDA, реальный обмен токенов и отклонение операции при нарушении ограничения slippage.
+
+Следующий этап проекта — работа с CLMM-позициями в рамках 13-й недели.
