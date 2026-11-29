@@ -1,484 +1,260 @@
 
-# Liquidity Vault — AlmaU Solana Project
+# Liquidity Vault — Web UI (Week 14)
 
-## Неделя 8. Каркас Liquidity Vault
+## О проекте
 
-Проект разработан в рамках дисциплины
-«IT Startup» в Almaty Management University.
+Liquidity Vault — учебное DeFi-приложение на Solana, разработанное в рамках дисциплины IT Startup в AlmaU.
 
-Сеть: Solana Devnet
+На 14-й неделе создан веб-интерфейс на React, TypeScript и Vite для взаимодействия со смарт-контрактом Liquidity Vault в сети Solana Devnet.
 
-Технологии:
+## Основные возможности
+
+### 1. Подключение кошелька
+
+- Подключение Phantom через Solana Wallet Adapter.
+- Отображение публичного адреса пользователя.
+- Работа с тестовой сетью Solana Devnet.
+- Отображение баланса SOL и SPL-токенов.
+
+### 2. Выбор Vault
+
+В приложении предусмотрены два хранилища:
+
+**Original Vault (BAL-B)**
+
+Использовался на предыдущих этапах проекта, включая интеграцию с Raydium CLMM.
+
+**Demo Vault (BAL-A)**
+
+Отдельное тестовое хранилище для демонстрации пользовательских операций Deposit и Withdraw.
+
+### 3. Deposit
+
+Пользователь может:
+
+1. Подключить Phantom.
+2. Ввести количество токенов.
+3. Подтвердить транзакцию.
+4. Получить share-токены.
+
+При первом депозите программа автоматически создаёт UserPosition, если он ещё не существует.
+
+### 4. Withdraw
+
+Пользователь может:
+
+1. Ввести количество share-токенов.
+2. Подтвердить транзакцию в Phantom.
+3. Сжечь share-токены.
+4. Получить соответствующее количество токенов Vault.
+
+### 5. Admin Dashboard
+
+Административная панель отображает:
+
+- Балансы Original Vault.
+- Основное и дополнительное хранилище.
+- Учёт депозитов.
+- Доступные инструкции Raydium CLMM.
+- Ссылки на Solana Explorer.
+
+Реальные административные операции выполняются отдельными CLI-скриптами предыдущих недель.
+
+Отправка административных транзакций непосредственно из Web UI пока не реализована.
+
+## Используемые технологии
+
+- Solana Devnet
+- Anchor Framework
 - Rust
-- Anchor Framework 1.2
-- Solana CLI
-- SPL Token
+- React
 - TypeScript
-- Node.js
+- Vite
+- Solana Web3.js
+- SPL Token
+- Solana Wallet Adapter
+- Phantom Wallet
+- Raydium CLMM
 
-## Описание проекта
+## Запуск приложения
 
-Liquidity Vault — учебная DeFi-программа на Solana.
+### Требования
 
-Пользователи смогут вносить токены в общее
-хранилище и получать share-токены,
-отражающие их долю.
+- Node.js и npm
+- Google Chrome с расширением Phantom
+- Тестовый кошелёк Solana Devnet
 
-На 8-й неделе реализован каркас программы.
-Депозит, вывод и взаимодействие с Raydium
-будут добавлены на следующих неделях.
+### Установка
 
-## Реализованный функционал
+Из корневой папки проекта:
 
-1. Initialize Vault
-   - Создание настроек Vault
-   - Назначение администратора
-   - Создание share mint
-   - Создание токенового хранилища
+```bash
+cd app
+npm install
+```
 
-2. Open User Position
-   - Создание PDA пользователя
-   - Сохранение адреса владельца
-   - Инициализация учёта депозитов
+### Запуск
 
-3. Контроль доступа
-   - Share mint управляется Vault PDA
-   - Token Vault управляется Vault PDA
+```bash
+npm run dev
+```
 
-## Архитектура аккаунтов
+После запуска открыть адрес, выведенный Vite, обычно:
 
-Admin Wallet
-    |
-    v
-Vault PDA
-    |
-    |--- VaultState
-    |      admin
-    |      deposit_mint
-    |      share_mint
-    |      token_vault
-    |      total_deposits
-    |      total_shares
-    |
-    |--- Share Mint PDA
-    |
-    |--- Token Vault PDA
-    |
-    |--- User Position PDA
+http://127.0.0.1:5173/
 
-Vault PDA контролируется программой.
+### Проверка сборки
 
-User Position PDA создаётся отдельно
-для каждого пользователя и Vault.
+```bash
+npm run build
+```
 
-## Адреса Devnet
+## Адреса Solana Devnet
 
-Program ID:
+### Liquidity Vault Program
+
 E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL
 
-Deposit Mint:
-9HShEJ5JG9J1XE9vrfL7wtFyYvLH3rpLeJK2vSMnf4Fe
+### Original Vault
 
-Vault PDA:
-FvX3xs4wHXey6Ao9ju7pjmRSHL2jCiFGkMRtP6KyJPWa
+FaAGnADqGuyuhPKevgczDhTz2nR4VnqqNatr1RxMNDDC
 
-Share Mint PDA:
-EPP93i8UMxYsApeyvdCijL167GjPKn1JzzbGpK1xnLvP
+### Original Deposit Mint (BAL-B)
 
-Token Vault PDA:
-GjrsMJUtWTYB4LcLpJTuUySaZdCZ527EfLLQqu6ntdfT
+54KjKJL8nqtjFpU1sf7XoFqEEqVYb5t2sjgGWB9MNYU5
 
-User Position PDA:
-6oHMnG2nnmRrE2jhomEYtY3ayg3MJx5b7jwQnYBDDmrL
+### Demo Vault
 
-## Solana Explorer
+7EkhM5iUGE7KZEuP9HiexvydqdrcaWfJrdzP9jk9bFzL
 
-Программа:
-https://explorer.solana.com/address/E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL?cluster=devnet
+### Demo Deposit Mint (BAL-A)
 
-Vault PDA:
-https://explorer.solana.com/address/FvX3xs4wHXey6Ao9ju7pjmRSHL2jCiFGkMRtP6KyJPWa?cluster=devnet
+FehjRJt2G6z3Q5V3wtcd1J49JFe9cQxu936pQj5yFTB3
 
-Share Mint:
-https://explorer.solana.com/address/EPP93i8UMxYsApeyvdCijL167GjPKn1JzzbGpK1xnLvP?cluster=devnet
+### Demo Share Mint
 
-Token Vault:
-https://explorer.solana.com/address/GjrsMJUtWTYB4LcLpJTuUySaZdCZ527EfLLQqu6ntdfT?cluster=devnet
+38XX6cHmzGP9atMhGzxvZncB6o2kzK7MQn7CNGQc9RKi
 
-User Position:
-https://explorer.solana.com/address/6oHMnG2nnmRrE2jhomEYtY3ayg3MJx5b7jwQnYBDDmrL?cluster=devnet
+### Demo Token Storage
 
-Транзакция Initialize Vault:
-https://explorer.solana.com/tx/5uYP386ovz86S8cnZESrCYLsPkZCmykM3fh22XjE552L3iA5XYA1ECiSnyiruNv9c4M1whFRvUywi9ASay5aNfLH?cluster=devnet
+Gb9n4M2Cq8NRBBYJvgqqsiLtXhzvpqCdFMeCUs7CrydJ
 
-Транзакция Open User Position:
-https://explorer.solana.com/tx/5nFC84p5ziCujoEYCSvU28obYU8f5T8Rj3UDA2q4vUeGZ7iKjR5mhU3L3cKtu9btgZ2AXsEju8EJhGahL4SdoRQd?cluster=devnet
+## Структура Web UI
 
-## Результаты тестирования
+```text
+app/
+├── src/
+│   ├── App.tsx
+│   ├── AdminDashboard.tsx
+│   ├── vault.ts
+│   ├── App.css
+│   ├── vault-actions.css
+│   ├── main.tsx
+│   ├── index.css
+│   └── idl/
+│       └── liquidity_vault.json
+├── package.json
+└── README.md
+```
 
-Liquidity Vault - Week 8
+## Проверка функциональности
 
-- Initializes Vault — PASS
-- Verifies token authorities — PASS
-- Opens user position — PASS
+### Deposit — успешно
 
-Итого: 3 passing.
+Тестовый пользователь внёс 1 BAL-A в Demo Vault.
 
-## Как запустить
+Результат:
 
-1. Установить Rust, Solana CLI,
-   Anchor CLI, Node.js и npm.
+- Баланс пользователя уменьшился с 5 до 4 BAL-A.
+- Выпущен 1 share-токен.
+- Создан UserPosition.
+- Баланс Demo Vault увеличился до 1 BAL-A.
 
-2. Установить зависимости:
+### Withdraw — успешно
 
-   npm install
+Тестовый пользователь вывел 1 share-токен.
 
-3. Настроить Solana Devnet:
+Результат:
 
-   solana config set --url devnet
+- Пользователь получил обратно 1 BAL-A.
+- Share-токен сожжён.
+- Баланс Demo Vault вернулся к нулю.
+- UserPosition сохранился.
 
-4. Собрать программу:
-
-   anchor build
-
-5. Настроить переменные окружения:
-
-   export ANCHOR_PROVIDER_URL=https://api.devnet.solana.com
-
-   export ANCHOR_WALLET=$HOME/.config/solana/id.json
-
-6. Запустить тесты:
-
-   npx ts-mocha -p ./tsconfig.json -t 1000000 "tests/**/*.ts"
-
-Для повторного запуска тестов используется
-уже развёрнутая программа Devnet.
-
-## Следующие этапы
-
-Week 9 — Deposit and Share Tokens
-Week 10 — CPI and Withdraw
-Week 11 — Raydium CLMM Pool
-Week 12 — Swap via Raydium
-Week 13 — CLMM Position Management
-Week 14 — Web Interface
-Week 15 — Demo Day
+Обе операции проверены через Phantom в Solana Devnet.
 
 ## Безопасность
 
-Проект предназначен для образовательных целей.
-Используется только Solana Devnet.
+- Приложение используется только в тестовой сети.
+- Приватные ключи не сохраняются в исходном коде Web UI.
+- Пользовательские транзакции требуют подписи кошелька.
+- Административные транзакции не доступны обычному пользователю через интерфейс.
+- Смарт-контракт самостоятельно проверяет полномочия администратора.
+- Перед отправкой пользовательских транзакций выполняется предварительная симуляция.
 
-Приватные ключи и seed-фразы
-не публикуются в репозитории.
+## Ограничения
 
+- Проект предназначен для учебной демонстрации.
+- Веб-интерфейс запускается локально.
+- Административные операции Raydium CLMM пока отображаются в режиме просмотра.
+- Для реального использования необходимы дополнительный аудит, обработка ошибок и тестирование.
+
+## Итоги Week 14
+
+Создан веб-интерфейс Liquidity Vault, подключён Phantom и реализованы настоящие пользовательские операции Deposit и Withdraw.
+
+Интерфейс позволяет просматривать два Vault и данные административной стратегии Raydium CLMM.
+
+Следующий этап — подготовка финальной демонстрации проекта.
 
 ---
 
-## Неделя 9 — Deposit and Share Tokens
+## Неделя 14 — Web UI и интеграция Phantom
+
+На 14-й неделе разработан веб-интерфейс Liquidity Vault на React, TypeScript и Vite.
 
 ### Реализовано
 
-- Инструкция deposit(amount)
-- Перевод SPL-токенов через CPI Token Program
-- Выпуск share-токенов от имени Vault PDA
-- Пропорциональный расчёт долей
-- Обновление учёта Vault и User Position
-- Защита от нулевого депозита
-- Проверка принадлежности токеновых аккаунтов
+- Подключение Phantom Wallet к Solana Devnet.
+- Просмотр балансов SOL, SPL-токенов и share-токенов.
+- Переключение между Original Vault (BAL-B) и Demo Vault (BAL-A).
+- Настоящие Deposit и Withdraw с подписью через Phantom.
+- Автоматическое создание UserPosition при первом депозите.
+- Симуляция транзакций и ссылки на Solana Explorer.
+- Admin Dashboard с балансами Original Vault и перечнем операций Raydium CLMM.
+- Инструкция по запуску веб-приложения.
 
-### Формула расчёта долей
+### Проверка транзакций
 
-Первый депозит:
+Успешно протестирован полный цикл:
 
-shares = deposit_amount
+1. Deposit 1 BAL-A.
+2. Получение 1 share-токена.
+3. Withdraw 1 share-токена.
+4. Возврат 1 BAL-A пользователю.
 
-Последующие депозиты:
+Операции выполнены в Solana Devnet.
 
-shares = deposit_amount × total_shares / vault_assets
+### Административные операции
 
-Расчёты выполняются в минимальных единицах
-токена с защитой от переполнения.
+Swap, открытие и закрытие CLMM-позиций, сбор комиссий и вывод ликвидности реализованы в предыдущих неделях через CLI-скрипты.
 
-### Результаты Devnet
+Admin Dashboard отображает информацию о них, но отправка административных транзакций через браузер пока не реализована.
 
-Внесено: 100 токенов
+### Запуск Web UI
 
-Получено: 100 share-токенов
+Из корневой папки проекта:
 
-Остаток пользователя: 900 токенов
+```bash
+cd app
+npm install
+npm run dev
+```
 
-Баланс Vault: 100 токенов
+Локальный адрес: http://127.0.0.1:5173/
 
-### Транзакция депозита
+Подробная документация: `app/README.md`.
 
-https://explorer.solana.com/tx/4BhgmhWdqz6eJibuYFgHh16ad4t2yPsU4eSWpGjt1xY4xgGReZ9VNGYS16qQWce8g7Xie3Ytz4Dgtk6mvZGzkpdc?cluster=devnet
+### Итог
 
-### Тестирование
-
-- Отклонение нулевого депозита
-- Успешный депозит 100 токенов
-- Проверка выпуска share-токенов
-- Проверка обновления балансов
-- Проверка учёта позиции пользователя
-
-Проверка депозита: 2 passing.
-
-### Используемые технологии
-
-Rust, Anchor Framework, SPL Token,
-TypeScript, Solana Devnet.
-
-### Следующий этап
-
-Week 10 — CPI and Withdraw.
-
----
-
-## Неделя 10 — CPI and Withdraw
-
-### Цель
-
-Реализовать вывод SPL-токенов из Liquidity Vault
-путём сжигания share-токенов пользователя.
-
-### Реализованные функции
-
-- Инструкция withdraw(share_amount)
-- Расчёт пропорционального количества токенов
-- CPI Burn для сжигания share-токенов
-- CPI Transfer для возврата токенов из Vault
-- Подпись операции перевода через Vault PDA
-- Обновление VaultState и UserPosition
-- Проверка нулевого вывода
-- Проверка недостаточного количества share-токенов
-
-### Формула вывода
-
-withdraw_amount =
-  share_amount × vault_assets / total_share_supply
-
-Расчёт выполняется в минимальных единицах токенов
-с использованием u128 и проверок арифметических ошибок.
-
-### Проверка Devnet
-
-Начальное состояние:
-- Баланс пользователя: 900 токенов
-- Баланс Vault: 100 токенов
-- Share-токены пользователя: 100
-
-Операция:
-- Сожжено 40 share-токенов
-- Пользователю возвращено 40 токенов
-
-Итоговое состояние:
-- Баланс пользователя: 940 токенов
-- Баланс Vault: 60 токенов
-- Share-токены пользователя: 60
-- Общий выпуск share-токенов: 60
-
-### Транзакции
-
-Обновление программы Week 10:
-
-https://explorer.solana.com/tx/511i4ryjfHARpnXKDNShyBqvQa9mored3F6ieLhKQxRyp4CEX9qEf7Ygzfm97BFTnZ1U6SNAbf2dV1KLSdkEyzcc?cluster=devnet
-
-Успешный Withdraw:
-
-https://explorer.solana.com/tx/hYaG1PY32aAFRhqFtjiGJrRL6yUuUzBB1EfTeYFvUDpBmEkGtUqVNnJCUbRLMrN37D3nWZjjtc8rGyN936g7g3W?cluster=devnet
-
-### Автоматическое тестирование
-
-Файл: tests/week10_withdraw.ts
-
-Успешно пройдены 3 теста:
-
-1. Rejects zero withdrawal
-2. Rejects insufficient shares
-3. Withdraws 40 shares via CPI
-
-Результат: 3 passing (4s).
-
-### Ограничения текущей реализации
-
-Вывод проверяется относительно учтённого
-депозита пользователя. Передача share-токенов
-между пользователями и полноценный учёт доходности
-CLMM пока не реализованы.
-
-Неделя 12 — Интеграция Swap через Raydium CLMM
-
-Цель работы
-
-Реализовать обмен SPL-токенов через Raydium CLMM из программы Liquidity Vault с использованием Cross-Program Invocation (CPI), подписи Program Derived Address (PDA) и ограничения slippage.
-
-Реализованная функциональность
-
-* Добавлен модуль programs/liquidity_vault/src/week12.rs.
-* Реализована инструкция initialize_swap_token_vault для создания второго токен-хранилища.
-* Реализована инструкция swap_via_raydium для обмена токенов через CPI к Raydium swap_v2.
-* Добавлены проверки администратора, адресов токенов, пула, конфигурации и доступного баланса.
-* Для подписания CPI используется Vault PDA через invoke_signed.
-* Реализована защита через minimum_amount_out, ограничивающая проскальзывание.
-* Созданы скрипты предварительной настройки и проверки обмена в scripts/.
-
-Используемые токены и пул
-
-Сеть: Solana Devnet
-
-Liquidity Vault Program ID:
-E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL
-
-Raydium CLMM Pool:
-A5ggkzE49XxD7m63bHEBMvby6wFB8AYp2FnEPv5St489
-
-Vault PDA для BAL-B:
-FaAGnADqGuyuhPKevgczDhTz2nR4VnqqNatr1RxMNDDC
-
-BAL-B mint:
-54KjKJL8nqtjFpU1sf7XoFqEEqVYb5t2sjgGWB9MNYU5
-
-BAL-A mint:
-FehjRJt2G6z3Q5V3wtcd1J49JFe9cQxu936pQj5yFTB3
-
-Проверка реального обмена
-
-Для тестирования в новый Vault было переведено 20 BAL-B.
-
-Выполнен реальный обмен через Raydium CPI:
-
-Параметр	Значение
-Направление	BAL-B → BAL-A
-Входное количество	1 BAL-B
-Ожидаемый выход	0,994887 BAL-A
-Slippage	1%
-Минимальный выход	0,984938 BAL-A
-Фактически получено	0,994887 BAL-A
-Результат	Успешно
-
-Транзакция успешного CPI swap:
-
-https://explorer.solana.com/tx/ztjudKnWqAvjS38RVP7wgTgaZsvWbvKtNctPBj8tHpyoZErKJBoY3hhbEvVmWZfkkLzo9Bg1kQvV13CctB74PaR?cluster=devnet
-
-Проверка защиты от slippage
-
-Дополнительно проведена отрицательная симуляция с завышенным минимальным выходом:
-
-* Вход: 1 BAL-B.
-* Требуемый минимум: 100 BAL-A.
-* Расчётный выход при проверке: 0,985746 BAL-A.
-* Получена ошибка Raydium 6018 — TooLittleOutputReceived.
-
-Таким образом, Raydium отклонил обмен, когда рассчитанное количество выходных токенов оказалось меньше установленного минимума.
-
-Отрицательный тест выполнялся только в режиме симуляции. Реальная транзакция не отправлялась.
-
-Итоговые балансы Vault
-
-Токен	До обмена	После обмена
-BAL-B	20	19
-BAL-A	0	0,994887
-
-Итоговые балансы повторно считаны из Solana Devnet и подтверждены.
-
-Результат
-
-Интеграция Liquidity Vault с Raydium CLMM для обмена токенов успешно реализована и проверена в Devnet.
-
-Подтверждены работа CPI, подпись Vault PDA, реальный обмен токенов и отклонение операции при нарушении ограничения slippage.
-
-Следующий этап проекта — работа с CLMM-позициями в рамках 13-й недели.
-Неделя 13 — Управление ликвидностью Raydium CLMM и ребалансировка
-
-Цель работы
-
-Реализовать управление позициями концентрированной ликвидности Raydium CLMM через собственную программу Liquidity Vault на Solana Devnet. Продемонстрировать открытие позиции, владение NFT через Vault PDA, сбор комиссий, вывод ликвидности, закрытие позиции и ребалансировку.
-
-Реализованный функционал
-
-* open_clmm_position — открытие CLMM-позиции с заданным диапазоном ticks и максимальными суммами токенов.
-* decrease_clmm_liquidity — частичный или полный вывод ликвидности; при liquidity = 0 выполняется сбор накопленных комиссий.
-* close_clmm_position — закрытие пустой позиции с погашением NFT.
-* Поддержка разных NFT-позиций через проверку PDA, вычисляемого из NFT mint.
-* Проверка полномочий администратора и принадлежности токенов Vault PDA.
-* Временное разрешение на использование токенов при открытии позиции с последующим отзывом.
-* Симуляция транзакций перед выполнением и защита вывода минимальными суммами токенов.
-
-Используемая инфраструктура
-
-* Сеть: Solana Devnet.
-* Программа: E5KN4Wa3tfyU1C1vQzAv4tEnGoNB9YmRSQNzKbzchLPL.
-* Raydium CLMM pool: A5ggkzE49XxD7m63bHEBMvby6wFB8AYp2FnEPv5St489.
-* Vault PDA: FaAGnADqGuyuhPKevgczDhTz2nR4VnqqNatr1RxMNDDC.
-* Токены: BAL-B и BAL-A.
-
-Первая CLMM-позиция
-
-Диапазон ticks: от −1060 до 950.
-
-Ликвидность: 9 799 373.
-
-Внесено:
-
-* BAL-B: 0,500000.
-* BAL-A: 0,460595.
-
-Проведён сбор комиссий через Raydium CPI. Начисленные комиссии составили 0 токенов.
-
-В результате полного вывода возвращено:
-
-* BAL-B: 0,499999.
-* BAL-A: 0,460594.
-
-После вывода позиция закрыта, а NFT погашен.
-
-Ребалансировка
-
-Для демонстрации ребалансировки создана вторая CLMM-позиция с новым NFT, принадлежащим Vault PDA.
-
-Новый диапазон ticks: от −900 до 1100.
-
-Ликвидность: 5 000 000.
-
-Внесено:
-
-* BAL-B: 0,290744.
-* BAL-A: 0,196927.
-
-Сбор комиссий успешно выполнен через decrease_clmm_liquidity с нулевой ликвидностью. Начисленные комиссии составили 0 токенов.
-
-Полный вывод выполнен с защитой минимальных сумм (буфер 1%).
-
-Возвращено:
-
-* BAL-B: 0,290743.
-* BAL-A: 0,196926.
-
-Вторая позиция успешно закрыта. NFT погашен.
-
-Итоговые балансы Vault
-
-После завершения обоих циклов:
-
-Токен	Баланс
-BAL-B	18,999998
-BAL-A	0,994885
-
-Разница в одну минимальную единицу каждого токена при каждом цикле связана с округлением расчётов CLMM.
-
-Подтверждение транзакций
-
-* Открытие первой позиции: Solana Explorer
-* Вывод первой позиции: Solana Explorer
-* Закрытие первой позиции: Solana Explorer
-* Открытие новой позиции: Solana Explorer
-* Сбор комиссий второй позиции: Solana Explorer
-* Вывод второй позиции: Solana Explorer
-* Закрытие второй позиции: Solana Explorer
-
-Результат
-
-Разработан и протестирован полный цикл управления концентрированной ликвидностью через Vault PDA. Подтверждена возможность изменять диапазон размещения ликвидности, используя новый NFT, и безопасно возвращать токены в хранилище Vault.
-
-Все реальные операции выполнялись в Solana Devnet. Решение является учебным прототипом, не предназначенным для использования с реальными средствами без дополнительного аудита безопасности.
+Веб-интерфейс работает с реальными Devnet-аккаунтами. Пользовательские операции Deposit и Withdraw успешно проверены через Phantom.

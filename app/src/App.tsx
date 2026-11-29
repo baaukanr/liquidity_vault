@@ -9,7 +9,6 @@ import {
 } from '@solana/wallet-adapter-react-ui'
 
 import {
-  ADMIN,
   PROGRAM,
   VAULTS,
   depositAllowed,
@@ -29,6 +28,7 @@ import type {
 
 import './App.css'
 import './vault-actions.css'
+import AdminDashboard from './AdminDashboard'
 
 function shortAddress(address: string) {
   return `${address.slice(0, 5)}...${address.slice(-5)}`
@@ -113,8 +113,6 @@ export default function App() {
     }
   }, [connection, publicKey, kind])
 
-  const isAdmin =
-    publicKey?.toBase58() === ADMIN.toBase58()
 
   const current =
     snapshot?.kind === kind
@@ -722,40 +720,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="panel">
-            <div className="admin-row">
-              <div>
-                <h3>
-                  {isAdmin
-                    ? 'Admin connected'
-                    : 'Administrative Operations'}
-                </h3>
+          <AdminDashboard />
 
-                <p>
-                  Swap, открытие и закрытие CLMM-позиций,
-                  сбор комиссий и управление ликвидностью.
-                </p>
-              </div>
-
-              <span
-                className={
-                  isAdmin
-                    ? 'access allowed'
-                    : 'access'
-                }
-              >
-                {isAdmin
-                  ? 'Admin'
-                  : 'Restricted'}
-              </span>
-            </div>
-
-            <p className="admin-note">
-              Административные транзакции подключаются
-              отдельно. Права администратора
-              окончательно проверяются on-chain.
-            </p>
-          </div>
         </section>
 
         <footer className="footer">
