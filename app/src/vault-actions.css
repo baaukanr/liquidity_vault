@@ -1,0 +1,142 @@
+
+.vault-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 25px;
+  margin-top: 18px;
+  color: #a6b0a8;
+  font-size: 12px;
+}
+
+.wallet-stats-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.position-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  padding-top: 24px;
+  margin-top: 24px;
+  border-top: 1px solid #2c3b31;
+  color: #a6b0a8;
+  font-size: 13px;
+}
+
+.amount-label {
+  display: block;
+  margin-top: 25px;
+  margin-bottom: 10px;
+  color: #d6e2d8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amount-input {
+  width: 100%;
+  padding: 15px 16px;
+  border: 1px solid #354a3a;
+  border-radius: 12px;
+  background: #0b120e;
+  color: #f4f8f3;
+  outline: none;
+  font-size: 17px;
+}
+
+.amount-input:focus {
+  border-color: #a2ff74;
+}
+
+.amount-input:disabled {
+  opacity: 0.6;
+}
+
+.available-balance {
+  margin: 11px 0 5px;
+  color: #9da99f;
+  font-size: 12px;
+}
+
+.withdraw-estimate {
+  color: #c2d5c4;
+  font-size: 13px;
+  margin-top: 16px;
+}
+
+.withdraw-estimate strong {
+  color: #a2ff74;
+}
+
+.action-submit {
+  width: 100%;
+  margin-top: 19px;
+  padding: 15px;
+  border: none;
+  border-radius: 12px;
+  background: #a2ff74;
+  color: #172217;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.action-submit:hover:not(:disabled) {
+  background: #c2ffa2;
+}
+
+.action-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.vault-warning {
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  border: 1px solid #8b7040;
+  border-radius: 16px;
+  background: #342b19;
+  color: #ffe2aa;
+}
+
+.vault-warning p {
+  margin-bottom: 0;
+  color: #e0cba2;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.transaction-status {
+  padding: 17px 20px;
+  margin-bottom: 30px;
+  border: 1px solid #3d6844;
+  border-radius: 14px;
+  background: #1c3322;
+  overflow-wrap: anywhere;
+}
+
+.transaction-status strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.transaction-status a {
+  color: #a2ff74;
+  font-size: 13px;
+}
+
+.transaction-help {
+  color: #87988a;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 17px;
+}
+
+@media (max-width: 750px) {
+  .wallet-stats-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vault-metadata,
+  .position-info {
+    flex-direction: column;
+  }
+}
